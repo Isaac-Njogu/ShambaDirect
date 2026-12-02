@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seller dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <p class="loading" id="loading">Loading your dashboard…</p>
+  <p class="notice" id="page-error" role="alert" hidden></p>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href="seller.html">Your Shop</a>
+        <nav class="nav" aria-label="Main">
+          <a href="#listings">Your products</a>
+          <a href="#received">Orders received</a>
+        </nav>
+        <div class="account">
+          <span class="badge seller" id="role-badge">Seller</span>
+          <span class="avatar" id="avatar" aria-hidden="true">?</span>
+          <span class="who" id="who"></span>
+          <a class="btn ghost" href="login.html" data-logout>Log out</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero seller">
+        <div class="wrap">
+          <div>
+            <h1 id="greeting">Welcome back.</h1>
+            <p>Manage your products and see the orders that come in from buyers.</p>
+            <div class="actions">
+              <a class="btn" href="#listings">Add a product</a>
+              <a class="btn ghost" href="#received">See orders received</a>
+            </div>
+          </div>
+          <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <section>
+        <div class="wrap panels">
+          <div class="panel" id="listings">
+            <h2>Your products</h2>
+            <p>You haven't listed anything yet. Add your first product so buyers can find it.</p>
+            <a class="btn" href="#listings">Add a product</a>
+          </div>
+          <div class="panel" id="received">
+            <h2>Orders received</h2>
+            <p>No orders yet. When a buyer orders from you, it will show up here.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>&copy; <span id="year"></span> Your Shop</span>
+        <a href="login.html" data-logout>Log out</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // If the page script never starts (wrong folder, file:// etc.), say so instead of hanging
+    setTimeout(function () {
+      var box = document.getElementById("page-error");
+      if (!document.body.dataset.ready && box && box.hidden) {
+        box.textContent = "This page could not start. Keep guard.js and firebase-config.js in the same folder as this page, and open it through Live Server or http://localhost.";
+        box.hidden = false;
+        document.getElementById("loading").hidden = true;
+      }
+    }, 10000);
+  </script>
+  <script type="module">
+    import { requireRole, fillAccount } from "./guard.js";
+
+    // Only sellers stay here. Buyers are sent to buyer.html, signed-out users to login.html.
+    const { user, role, db } = await requireRole("seller");
+    fillAccount(user, role);
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // =====================================================
+    //  SELLER FEATURES GO BELOW (add products, manage orders)
+    //  "db" is your Firestore connection, "user.uid" is the seller's id.
+    // =====================================================
+  </script>
+</body>
+</html>

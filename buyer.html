@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buyer dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <p class="loading" id="loading">Loading your dashboard…</p>
+  <p class="notice" id="page-error" role="alert" hidden></p>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href="buyer.html">Your Shop</a>
+        <nav class="nav" aria-label="Main">
+          <a href="#shop">Shop</a>
+          <a href="#cart">Cart</a>
+          <a href="#orders">Orders</a>
+        </nav>
+        <div class="account">
+          <span class="badge" id="role-badge">Buyer</span>
+          <span class="avatar" id="avatar" aria-hidden="true">?</span>
+          <span class="who" id="who"></span>
+          <a class="btn ghost" href="login.html" data-logout>Log out</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <div>
+            <h1 id="greeting">Welcome back.</h1>
+            <p>Pick up where you left off. Your cart and orders are saved to your account, so checkout takes less time.</p>
+            <div class="actions">
+              <a class="btn" href="#shop">Start shopping</a>
+              <a class="btn ghost" href="#orders">View your orders</a>
+            </div>
+          </div>
+          <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <section id="categories">
+        <div class="wrap">
+          <h2>Shop by category</h2>
+          <div class="cats">
+            <a class="cat" href="#shop">New arrivals</a>
+            <a class="cat" href="#shop">Best sellers</a>
+            <a class="cat" href="#shop">On sale</a>
+            <a class="cat" href="#shop">All</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="shop">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>New this week</h2>
+            <a href="#shop">See everything</a>
+          </div>
+          <div class="products" id="products"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap panels">
+          <div class="panel" id="cart">
+            <h2>Your cart</h2>
+            <p><span id="cart-count">0 items</span> in your cart.</p>
+            <a class="btn" href="#shop">Add something</a>
+          </div>
+          <div class="panel" id="orders">
+            <h2>Your orders</h2>
+            <p>You haven't placed an order yet. Once you do, you can track it here.</p>
+            <a class="btn ghost" href="#shop">Browse products</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>&copy; <span id="year"></span> Your Shop</span>
+        <a href="login.html" data-logout>Log out</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // If the page script never starts (wrong folder, file:// etc.), say so instead of hanging
+    setTimeout(function () {
+      var box = document.getElementById("page-error");
+      if (!document.body.dataset.ready && box && box.hidden) {
+        box.textContent = "This page could not start. Keep guard.js and firebase-config.js in the same folder as this page, and open it through Live Server or http://localhost.";
+        box.hidden = false;
+        document.getElementById("loading").hidden = true;
+      }
+    }, 10000);
+  </script>
+  <script type="module">
+    import { requireRole, fillAccount } from "./guard.js";
+
+    // Only buyers stay here. Sellers are sent to seller.html, signed-out users to login.html.
+    const { user, role, db } = await requireRole("buyer");
+    fillAccount(user, role);
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // =====================================================
+    //  BUYER FEATURES GO BELOW (products, cart, orders)
+    //  "db" is your Firestore connection, "user.uid" is the buyer's id.
+    // =====================================================
+
+    // Placeholder products and currency symbol
+    const CURRENCY = "$";
+    const PRODUCTS = [
+      { name: "Product one",   desc: "Short description goes here.", price: 12.0, color: "#17695a" },
+      { name: "Product two",   desc: "Short description goes here.", price: 18.5, color: "#c2703d" },
+      { name: "Product three", desc: "Short description goes here.", price: 9.0,  color: "#4a6fa5" },
+      { name: "Product four",  desc: "Short description goes here.", price: 24.0, color: "#8a5a83" }
+    ];
+
+    let cart = 0;
+    const cartCount = document.getElementById("cart-count");
+    const grid = document.getElementById("products");
+
+    for (const p of PRODUCTS) {
+      const card = document.createElement("article");
+      card.className = "product";
+      card.innerHTML = `
+        <div class="swatch" style="background:${p.color}" aria-hidden="true">${p.name.charAt(0)}</div>
+        <div class="body">
+          <h3></h3>
+          <p class="desc"></p>
+          <div class="row">
+            <span class="price">${CURRENCY}${p.price.toFixed(2)}</span>
+            <button class="add" type="button">Add to cart</button>
+          </div>
+        </div>`;
+      card.querySelector("h3").textContent = p.name;
+      card.querySelector(".desc").textContent = p.desc;
+      card.querySelector(".add").addEventListener("click", () => {
+        cart += 1;
+        cartCount.textContent = cart + (cart === 1 ? " item" : " items");
+      });
+      grid.appendChild(card);
+    }
+  </script>
+</body>
+</html>

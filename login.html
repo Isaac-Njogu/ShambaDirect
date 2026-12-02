@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Welcome back</h1>
+    <p class="sub">Log in to see your cart and orders.</p>
+
+    <div id="form-message" class="message" role="alert" hidden></div>
+
+    <form id="auth-form" data-mode="login" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <div class="row">
+          <label for="password">Password</label>
+          <a href="#" id="reset-link">Forgot password?</a>
+        </div>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button id="submit-btn" type="submit">Log in</button>
+    </form>
+
+    <p class="switch">New here? <a href="register.html">Create an account</a></p>
+  </main>
+  <script>
+    // ES modules and Firebase do not work from file:// - warn instead of failing silently
+    if (location.protocol === "file:") {
+      document.addEventListener("DOMContentLoaded", function () {
+        var box = document.getElementById("form-message");
+        box.textContent = "Open this page through a local server (e.g. VS Code Live Server or http://localhost), not by double-clicking the file.";
+        box.className = "message error";
+        box.hidden = false;
+      });
+    }
+  </script>
+  <script type="module" src="auth.js"></script>
+</body>
+</html>
