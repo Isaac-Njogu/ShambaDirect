@@ -8,6 +8,46 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="dashboard.css">
+  <style>
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.25rem; }
+    .stat b { display: block; font-size: 1.8rem; letter-spacing: -.02em; }
+    .stat span { color: var(--muted); font-size: .9rem; }
+    .stack-col { display: grid; gap: 1.25rem; }
+    .panel.full { grid-column: 1 / -1; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .form-grid label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .25rem; }
+    .form-grid input, .form-grid textarea, .msg-form input { width: 100%; font: inherit; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    .item { display: flex; gap: .85rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--line); }
+    .item:first-child { border-top: 0; }
+    .item img, .item .ph { width: 3.5rem; height: 3.5rem; border-radius: 10px; object-fit: cover; background: var(--mint); flex: none; display: grid; place-items: center; font-weight: 800; color: var(--accent-dark); }
+    .item .info { flex: 1; min-width: 0; }
+    .item .info b, .item .info small { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .item small { color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .btn.sm { padding: .3rem .65rem; font-size: .82rem; }
+    .btn.danger { background: transparent; color: var(--error); border-color: var(--error); }
+    .tag { font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--mint); color: var(--accent-dark); }
+    .tag.warn { background: var(--sun); color: #2b2203; }
+    .tag.bad { background: var(--error-bg); color: var(--error); }
+    .order { padding: 1rem 0; border-top: 1px solid var(--line); }
+    .order:first-child { border-top: 0; }
+    .order .top { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .35rem; }
+    .chat { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; min-height: 18rem; }
+    .threads { border-right: 1px solid var(--line); padding-right: 1rem; }
+    .thread { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; border-radius: 8px; padding: .55rem .6rem; cursor: pointer; color: var(--ink); }
+    .thread:hover, .thread.on { background: var(--mint); }
+    .thread small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .msgs { display: flex; flex-direction: column; gap: .4rem; height: 14rem; overflow-y: auto; padding: .25rem; }
+    .m { max-width: 75%; padding: .45rem .7rem; border-radius: 12px; background: var(--mint); align-self: flex-start; overflow-wrap: anywhere; }
+    .m.me { background: var(--accent); color: #fff; align-self: flex-end; }
+    .msg-form { display: flex; gap: .5rem; margin-top: .6rem; }
+    .msg-form .btn { white-space: nowrap; }
+    .empty { color: var(--muted); }
+    #toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); background: var(--deep); color: #fff; padding: .6rem 1rem; border-radius: 8px; z-index: 50; }
+    @media (max-width: 52rem) { .stats { grid-template-columns: 1fr 1fr; } .chat { grid-template-columns: 1fr; } .threads { border: 0; padding: 0; } }
+  </style>
 </head>
 <body>
   <p class="loading" id="loading">Loading your dashboard…</p>
@@ -18,8 +58,9 @@
       <div class="wrap">
         <a class="brand" href="seller.html">Your Shop</a>
         <nav class="nav" aria-label="Main">
-          <a href="#listings">Your products</a>
-          <a href="#received">Orders received</a>
+          <a href="#listings">Products</a>
+          <a href="#received">Orders</a>
+          <a href="#chats">Chats</a>
         </nav>
         <div class="account">
           <span class="badge seller" id="role-badge">Seller</span>
@@ -35,10 +76,10 @@
         <div class="wrap">
           <div>
             <h1 id="greeting">Welcome back.</h1>
-            <p>Manage your products and see the orders that come in from buyers.</p>
+            <p>Manage your products and stock, confirm orders, record payments and chat with buyers.</p>
             <div class="actions">
               <a class="btn" href="#listings">Add a product</a>
-              <a class="btn ghost" href="#received">See orders received</a>
+              <a class="btn ghost" href="#received">See orders</a>
             </div>
           </div>
           <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -46,15 +87,53 @@
       </div>
 
       <section>
-        <div class="wrap panels">
-          <div class="panel" id="listings">
-            <h2>Your products</h2>
-            <p>You haven't listed anything yet. Add your first product so buyers can find it.</p>
-            <a class="btn" href="#listings">Add a product</a>
+        <div class="wrap">
+          <div class="stats">
+            <div class="stat"><b id="s-products">0</b><span>Products</span></div>
+            <div class="stat"><b id="s-low">0</b><span>Low or out of stock</span></div>
+            <div class="stat"><b id="s-pending">0</b><span>Orders awaiting you</span></div>
+            <div class="stat"><b id="s-revenue">0</b><span>Payments received</span></div>
           </div>
-          <div class="panel" id="received">
-            <h2>Orders received</h2>
-            <p>No orders yet. When a buyer orders from you, it will show up here.</p>
+
+          <div class="panels">
+            <div class="panel" id="listings">
+              <h2 id="form-title">Add a product</h2>
+              <form id="product-form" class="form-grid">
+                <div class="wide"><label for="p-name">Name</label><input id="p-name" required maxlength="80"></div>
+                <div class="wide"><label for="p-desc">Description</label><textarea id="p-desc" rows="2" maxlength="300"></textarea></div>
+                <div><label for="p-price">Price</label><input id="p-price" type="number" min="0" step="0.01" required></div>
+                <div><label for="p-stock">Units available</label><input id="p-stock" type="number" min="0" step="1" required></div>
+                <div class="wide"><label for="p-image">Photo (saved online, not on your computer)</label><input id="p-image" type="file" accept="image/*"></div>
+                <div class="wide actions">
+                  <button class="btn" type="submit" id="p-save">Save product</button>
+                  <button class="btn ghost" type="button" id="p-cancel" hidden>Cancel edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2>Your products</h2>
+              <div id="product-list"><p class="empty">Loading…</p></div>
+            </div>
+
+            <div class="panel full" id="received">
+              <h2>Orders received</h2>
+              <div id="order-list"><p class="empty">Loading…</p></div>
+            </div>
+
+            <div class="panel full" id="chats">
+              <h2>Chats with buyers</h2>
+              <div class="chat">
+                <div class="threads" id="threads"><p class="empty">No chats yet.</p></div>
+                <div>
+                  <div class="msgs" id="msgs"><p class="empty">Select a chat.</p></div>
+                  <form class="msg-form" id="msg-form" hidden>
+                    <input id="msg-input" placeholder="Type a message…" maxlength="500" autocomplete="off" required>
+                    <button class="btn" type="submit">Send</button>
+                  </form>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -67,9 +146,9 @@
       </div>
     </footer>
   </div>
+  <div id="toast" hidden></div>
 
   <script>
-    // If the page script never starts (wrong folder, file:// etc.), say so instead of hanging
     setTimeout(function () {
       var box = document.getElementById("page-error");
       if (!document.body.dataset.ready && box && box.hidden) {
@@ -79,18 +158,6 @@
       }
     }, 10000);
   </script>
-  <script type="module">
-    import { requireRole, fillAccount } from "./guard.js";
-
-    // Only sellers stay here. Buyers are sent to buyer.html, signed-out users to login.html.
-    const { user, role, db } = await requireRole("seller");
-    fillAccount(user, role);
-    document.getElementById("year").textContent = new Date().getFullYear();
-
-    // =====================================================
-    //  SELLER FEATURES GO BELOW (add products, manage orders)
-    //  "db" is your Firestore connection, "user.uid" is the seller's id.
-    // =====================================================
-  </script>
+  <script type="module" src="seller.js?v=2"></script>
 </body>
 </html>
