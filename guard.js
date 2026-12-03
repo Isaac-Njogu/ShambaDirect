@@ -15,32 +15,37 @@ function withTimeout(promise, ms) {
   ]);
 }
 
-const cacheKey = (uid) => "role:" + uid;
+const cacheKey = (uid) => "profile:" + uid;
+let currentUsername = "";
 
-// Remember the role for this browser session so the dashboard opens instantly.
+// Remember role + username for this browser session so the dashboard opens instantly.
 // (Only affects what the page shows. Firestore rules still protect the data.)
-export function cacheRole(uid, role) {
-  try { sessionStorage.setItem(cacheKey(uid), role); } catch (e) { /* storage unavailable */ }
+export function cacheRole(uid, role, username) {
+  try { sessionStorage.setItem(cacheKey(uid), JSON.stringify({ role, username: username || "" })); } catch (e) { /* storage unavailable */ }
 }
 
 function clearRoleCache() {
   try {
-    Object.keys(sessionStorage).filter((k) => k.startsWith("role:")).forEach((k) => sessionStorage.removeItem(k));
+    Object.keys(sessionStorage).filter((k) => k.startsWith("profile:")).forEach((k) => sessionStorage.removeItem(k));
   } catch (e) { /* ignore */ }
 }
 
-// "seller" or "buyer". A missing profile or an old role (e.g. "customer") counts as buyer.
-export async function getRole(uid) {
+// { role: "seller" | "buyer", username }. A missing profile or an old role counts as buyer.
+export async function getProfile(uid) {
   try {
-    const cached = sessionStorage.getItem(cacheKey(uid));
-    if (cached === "seller" || cached === "buyer") return cached;
+    const c = JSON.parse(sessionStorage.getItem(cacheKey(uid)) || "null");
+    if (c && (c.role === "seller" || c.role === "buyer")) { currentUsername = c.username || ""; return c; }
   } catch (e) { /* ignore */ }
 
   const snap = await withTimeout(getDoc(doc(db, "users", uid)), 8000);
-  const role = snap.exists() && snap.data().role === "seller" ? "seller" : "buyer";
-  cacheRole(uid, role);
-  return role;
+  const d = snap.exists() ? snap.data() : {};
+  const profile = { role: d.role === "seller" ? "seller" : "buyer", username: d.username || "" };
+  currentUsername = profile.username;
+  cacheRole(uid, profile.role, profile.username);
+  return profile;
 }
+
+export async function getRole(uid) { return (await getProfile(uid)).role; }
 
 function setText(id, text) {
   const el = document.getElementById(id);
@@ -56,8 +61,8 @@ function showFatal(message) {
 
 // Fills the top bar: email, avatar letter, role badge, greeting
 export function fillAccount(user, role) {
-  const name = (user.email || "").split("@")[0];
-  setText("who", user.email);
+  const name = currentUsername || (user.email || "").split("@")[0];
+  setText("who", name);
   setText("avatar", (name.charAt(0) || "?").toUpperCase());
   setText("greeting", "Welcome back, " + name + ".");
   const badge = document.getElementById("role-badge");
@@ -86,13 +91,13 @@ export function requireRole(expectedRole) {
     onAuthStateChanged(auth, async (user) => {
       if (!user) return window.location.replace(LOGIN_PAGE);
       try {
-        const role = await getRole(user.uid);
+        const { role, username } = await getProfile(user.uid);
         if (expectedRole && role !== expectedRole) return window.location.replace(PAGES[role]);
         wireLogout();
         document.body.dataset.ready = "1";
         const loading = document.getElementById("loading");
         if (loading) loading.hidden = true;
-        resolve({ user, role, auth, db });
+        resolve({ user, role, username: username || (user.email || "").split("@")[0], auth, db });
       } catch (err) {
         console.error("Could not load your account:", err);
         showFatal("Couldn't load your account. Check your connection and that the Firestore rules are published, then refresh.");

@@ -66,9 +66,11 @@ form.addEventListener("submit", async (e) => {
   const email = form.email.value.trim();
   const password = form.password.value;
   let role = isRegister ? form.role.value : null; // "buyer" or "seller"
+  const username = isRegister ? form.username.value.trim() : "";
 
   if (!email) return showMessage(messages["auth/invalid-email"]);
   if (isRegister) {
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return showMessage("Username must be 3 to 20 letters, numbers or underscores.");
     if (!ROLES.includes(role)) return showMessage("Choose whether you want to buy or sell.");
     if (password.length < 8) return showMessage(messages["auth/weak-password"]);
     if (password !== form.confirm.value) return showMessage("Passwords don't match.");
@@ -86,6 +88,7 @@ form.addEventListener("submit", async (e) => {
       try {
         await withTimeout(setDoc(doc(db, "users", cred.user.uid), {
           email: cred.user.email,
+          username,                   // shown across the app
           role,                       // "buyer" or "seller"
           createdAt: serverTimestamp()
         }), 10000, "firestore-timeout");
@@ -113,7 +116,7 @@ form.addEventListener("submit", async (e) => {
     }
 
     // 3. Success -> the dashboard for this role
-    if (isRegister) cacheRole(auth.currentUser.uid, role);
+    if (isRegister) cacheRole(auth.currentUser.uid, role, username);
     window.location.replace(PAGES[role || "buyer"]);
   } catch (err) {
     console.error("Auth error:", err.code, err.message);

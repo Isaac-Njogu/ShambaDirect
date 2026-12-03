@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pay with M-Pesa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="auth.css">
+  <style>
+    body:not([data-ready]) .page { display: none; }
+    .notice { background: var(--error-bg); color: var(--error); padding: .8rem 1rem; border-radius: 8px; }
+    .sum { margin: 0 0 1.25rem; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .sum li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+    .sum .total { font-weight: 800; font-size: 1.15rem; border-bottom: 0; }
+    .back { display: block; text-align: center; margin-top: 1rem; }
+    .spinner { display: inline-block; width: .9rem; height: .9rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: .4rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <p id="loading" style="color:var(--muted)">Loading…</p>
+  <p class="notice" id="page-error" role="alert" hidden></p>
+
+  <main class="card page">
+    <h1>Pay with M-Pesa</h1>
+    <p class="sub">Your order goes to the seller only after you pay.</p>
+
+    <ul class="sum" id="summary"></ul>
+    <div id="form-message" class="message" role="alert" hidden></div>
+
+    <form id="pay-form" novalidate>
+      <div class="field">
+        <label for="phone">M-Pesa phone number</label>
+        <input id="phone" type="tel" inputmode="numeric" placeholder="0712 345 678" autocomplete="tel" required>
+        <p class="hint">You'll get a prompt on this phone. Enter your M-Pesa PIN to pay.</p>
+      </div>
+      <button id="pay-btn" type="submit">Send payment prompt</button>
+    </form>
+    <a class="back" id="back" href="buyer.html#cart">Back to cart</a>
+  </main>
+  <script type="module" src="pay.js?v=1"></script>
+</body>
+</html>

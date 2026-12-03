@@ -121,22 +121,6 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gsta
     }, fail);
 
     // ---------- Orders (collection "orders", created by buyers) ----------
-    // Accepting an order reduces the stock of every product in it, all-or-nothing.
-    async function acceptOrder(o) {
-      await runTransaction(db, async (tx) => {
-        const oref = doc(db, "orders", o.id);
-        if ((await tx.get(oref)).data().status !== "pending") throw new Error("This order was already handled.");
-        const refs = o.items.map((i) => doc(db, "products", i.productId));
-        const snaps = await Promise.all(refs.map((r) => tx.get(r)));
-        snaps.forEach((s, i) => {
-          if (!s.exists()) throw new Error(`"${o.items[i].name}" no longer exists.`);
-          if (s.data().stock < o.items[i].qty) throw new Error(`Not enough stock for "${o.items[i].name}" (only ${s.data().stock} left).`);
-        });
-        snaps.forEach((s, i) => tx.update(refs[i], { stock: s.data().stock - o.items[i].qty }));
-        tx.update(oref, { status: "accepted" });
-      });
-    }
-
     function receipt(o) {
       const rows = o.items.map((i) => "<tr><td>" + esc(i.name) + "</td><td>" + i.qty + "</td><td>" + money(i.price) + "</td><td>" + money(i.price * i.qty) + "</td></tr>").join("");
       const w = window.open("", "_blank");
@@ -152,21 +136,19 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gsta
     }
 
     function renderOrders() {
-      $("s-pending").textContent = orders.filter((o) => o.status === "pending").length;
+      $("s-pending").textContent = orders.filter((o) => o.status === "awaiting_delivery").length;
       $("s-revenue").textContent = money(orders.filter((o) => o.paid).reduce((s, o) => s + o.total, 0));
       const box = $("order-list");
       if (!orders.length) { box.innerHTML = '<p class="empty">No orders yet. When a buyer orders from you, it will show up here.</p>'; return; }
       box.innerHTML = orders.map((o) => `
         <div class="order" data-id="${o.id}">
           <div class="top"><b>#${esc(o.id.slice(0, 8).toUpperCase())} · ${esc(o.buyerEmail)}</b>
-            <span><span class="tag ${o.status === "pending" ? "warn" : o.status === "declined" ? "bad" : ""}">${esc(o.status)}</span>
+            <span><span class="tag ${o.status === "awaiting_delivery" ? "warn" : o.status === "declined" ? "bad" : ""}">${esc(String(o.status).replace("_", " "))}</span>
             <span class="tag ${o.paid ? "" : "warn"}">${o.paid ? "Paid" : "Unpaid"}</span></span></div>
           <small class="empty">${esc(when(o.createdAt))}</small>
           <div>${o.items.map((i) => `${i.qty} × ${esc(i.name)}`).join(", ")} — <b>${money(o.total)}</b></div>
           <div class="actions" style="margin-top:.5rem">
-            ${o.status === "pending" ? `<button class="btn sm" data-act="accept">Accept</button><button class="btn danger sm" data-act="decline">Decline</button>` : ""}
-            ${o.status === "accepted" && !o.paid ? `<button class="btn sm" data-act="paid">Record payment</button>` : ""}
-            ${o.status === "accepted" && o.paid ? `<button class="btn sm" data-act="done">Mark completed</button>` : ""}
+            ${o.status === "awaiting_delivery" ? `<button class="btn sm" data-act="done">Mark delivered</button>` : ""}
             ${o.status !== "declined" ? `<button class="btn ghost sm" data-act="receipt">Receipt</button>` : ""}
             <button class="btn ghost sm" data-act="chat">Chat with buyer</button>
           </div>
@@ -178,14 +160,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gsta
       const o = orders.find((x) => x.id === e.target.closest(".order").dataset.id); if (!o) return;
       const ref = doc(db, "orders", o.id);
       try {
-        if (act === "accept") { await acceptOrder(o); toast("Order accepted. Stock updated."); }
-        else if (act === "decline") { if (confirm("Decline this order?")) await updateDoc(ref, { status: "declined" }); }
-        else if (act === "paid") {
-          const ref_ = prompt("Payment reference (e.g. M-Pesa code). Leave blank for cash:");
-          if (ref_ === null) return;
-          await updateDoc(ref, { paid: true, payRef: ref_.trim(), paidAt: serverTimestamp() }); toast("Payment recorded.");
-        }
-        else if (act === "done") await updateDoc(ref, { status: "completed" });
+        if (act === "done") { if (confirm("Mark this order as delivered?")) await updateDoc(ref, { status: "completed", updatedAt: serverTimestamp() }); }
         else if (act === "receipt") receipt(o);
         else if (act === "chat") openChat(o.buyerId + "_" + user.uid, true);
       } catch (err) { fail(err); }
